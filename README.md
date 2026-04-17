@@ -28,7 +28,6 @@ The repository includes an exploratory notebook for analysis and model training,
 
 ```bash
 git clone https://github.com/vj2573/5g-user-experience-analyzer.git
-cd AIIN5G
 ```
 
 2. Install required Python packages:
