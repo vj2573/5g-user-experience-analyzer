@@ -3,17 +3,17 @@ import pandas as pd
 from joblib import load
 import pickle
 
-# ------------------------------
-# Load trained model and LabelEncoder
-# ------------------------------
-model = load("model/random_forest_5g.joblib")
 
-with open("model/label_encoder.pkl", "rb") as f:
-    le = pickle.load(f)
+from joblib import load
 
-# ------------------------------
-# Streamlit UI
-# ------------------------------
+saved = load("model/5g_federated_slice_analyzer.pkl")
+
+model = saved["model"]
+scaler = saved["scaler"]
+le = saved["label_encoder"]
+features = saved["features"]
+
+
 st.title("AI-Powered 5G User Experience Analyzer")
 st.sidebar.header("Input Network Parameters")
 
@@ -30,9 +30,7 @@ handover_count = st.sidebar.slider("Handover Count", 0, 50, 2)
 data_usage = st.sidebar.slider("Data Usage (MB)", 0, 5000, 100)
 ping_google = st.sidebar.slider("Ping to Google (ms)", 0, 500, 30)
 
-# ------------------------------
-# Mapping function: numeric prediction → Poor / Average / Good
-# ------------------------------
+
 def map_quality(label):
     """
     Maps numeric prediction to Poor / Average / Good
@@ -47,33 +45,30 @@ def map_quality(label):
     else:
         return "Unknown"
 
-# ------------------------------
-# Predict button
-# ------------------------------
+
 if st.button("Predict User Experience"):
     # Make DataFrame with correct feature names
     input_df = pd.DataFrame([{
-        'Signal Strength (dBm)': signal_strength,
-        'Download Speed (Mbps)': download_speed,
-        'Upload Speed (Mbps)': upload_speed,
-        'Latency (ms)': latency,
-        'Jitter (ms)': jitter,
-        'Battery Level (%)': battery,
-        'Temperature (°C)': temperature,
-        'Connected Duration (min)': connected_duration,
-        'Handover Count': handover_count,
-        'Data Usage (MB)': data_usage,
-        'Ping to Google (ms)': ping_google
-    }])
+    'Signal Strength (dBm)': signal_strength,
+    'Download Speed (Mbps)': download_speed,
+    'Upload Speed (Mbps)': upload_speed,
+    'Latency (ms)': latency,
+    'Jitter (ms)': jitter,
+    'Battery Level (%)': battery,
+    'Temperature (°C)': temperature,
+    'Connected Duration (min)': connected_duration,
+    'Handover Count': handover_count,
+    'Data Usage (MB)': data_usage,
+    'Ping to Google (ms)': ping_google,
+    'Dropped Connection': 0,
+    'download_latency_ratio': download_speed / (latency + 1)
+}])
 
     # Predict numeric label
-    prediction = model.predict(input_df)[0]
+    input_scaled = scaler.transform(input_df[features])
+    prediction = model.predict(input_scaled)[0]
 
-    # Optional: decode original label if needed
+   
     original_label = le.inverse_transform([prediction])[0]
 
-    # Map to Poor / Average / Good
-    user_experience = map_quality(prediction)
-
-    st.success(f"Predicted User Experience: {user_experience}")
-    st.info(f"(Original label from dataset: {original_label})")
+    st.success(f"Predicted Slice State: {original_label}")
